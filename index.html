@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Traductor App</title>
+<title>Traductor PRO</title>
 
 <style>
 body {
@@ -12,21 +12,16 @@ body {
     font-family: -apple-system, sans-serif;
     display: flex;
     justify-content: center;
-    align-items: center;
-    height: 100vh;
 }
 
-/* CONTENEDOR APP */
 .app {
     width: 100%;
-    max-width: 400px;
-    height: 90vh;
+    max-width: 420px;
+    height: 100vh;
     background: #161b22;
-    border-radius: 25px;
     display: flex;
     flex-direction: column;
     padding: 15px;
-    box-shadow: 0 20px 50px rgba(0,0,0,0.7);
 }
 
 /* HEADER */
@@ -34,7 +29,6 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    color: white;
 }
 
 select {
@@ -45,33 +39,31 @@ select {
     border-radius: 10px;
 }
 
-/* SWAP */
 .swap {
+    color: #58a6ff;
     font-size: 22px;
     cursor: pointer;
-    color: #58a6ff;
 }
 
 /* INPUT */
 textarea {
-    margin-top: 15px;
+    margin-top: 10px;
     width: 100%;
-    height: 120px;
+    height: 100px;
     background: #0d1117;
     border: none;
-    border-radius: 15px;
-    padding: 12px;
+    border-radius: 10px;
+    padding: 10px;
     color: white;
-    font-size: 16px;
     resize: none;
 }
 
 /* BOTÓN */
 button {
-    margin-top: 15px;
+    margin-top: 10px;
     padding: 12px;
     border: none;
-    border-radius: 15px;
+    border-radius: 10px;
     background: #238636;
     color: white;
     font-size: 16px;
@@ -80,14 +72,35 @@ button {
 
 /* RESULTADO */
 .resultado {
-    margin-top: 15px;
-    flex: 1;
+    margin-top: 10px;
     background: #0d1117;
-    border-radius: 15px;
-    padding: 12px;
+    border-radius: 10px;
+    padding: 10px;
     color: #58a6ff;
+    min-height: 80px;
+}
+
+/* HISTORIAL */
+.historial {
+    margin-top: 10px;
+    flex: 1;
     overflow-y: auto;
-    font-size: 16px;
+    background: #0d1117;
+    border-radius: 10px;
+    padding: 10px;
+    color: #ccc;
+    font-size: 14px;
+}
+
+.historial h3 {
+    margin-top: 0;
+    text-align: center;
+    color: #58a6ff;
+}
+
+.item {
+    border-bottom: 1px solid #333;
+    padding: 5px 0;
 }
 </style>
 </head>
@@ -97,28 +110,56 @@ button {
 <div class="app">
 
     <div class="header">
-        <select id="from">
-            <option value="es">ES</option>
-            <option value="en">EN</option>
-        </select>
+        <select id="from"></select>
 
         <div class="swap" onclick="intercambiar()">⇄</div>
 
-        <select id="to">
-            <option value="en">EN</option>
-            <option value="es">ES</option>
-        </select>
+        <select id="to"></select>
     </div>
 
-    <textarea id="texto" placeholder="Escribe o pega texto..."></textarea>
+    <textarea id="texto" placeholder="Escribe texto..."></textarea>
 
     <button onclick="traducir()">Traducir</button>
 
     <div class="resultado" id="resultado"></div>
 
+    <div class="historial" id="historial">
+        <h3>Historial</h3>
+    </div>
+
 </div>
 
 <script>
+// 🌍 LISTA DE IDIOMAS
+const idiomas = {
+    es: "Español",
+    en: "Inglés",
+    fr: "Francés",
+    pt: "Portugués",
+    de: "Alemán",
+    it: "Italiano",
+    ru: "Ruso",
+    zh: "Chino",
+    ja: "Japonés",
+    ko: "Coreano",
+    ar: "Árabe"
+};
+
+// Cargar idiomas
+function cargarIdiomas() {
+    let from = document.getElementById("from");
+    let to = document.getElementById("to");
+
+    for (let key in idiomas) {
+        from.innerHTML += `<option value="${key}">${idiomas[key]}</option>`;
+        to.innerHTML += `<option value="${key}">${idiomas[key]}</option>`;
+    }
+
+    from.value = "es";
+    to.value = "en";
+}
+
+// Traducción
 async function traducir() {
     let texto = document.getElementById("texto").value;
     let from = document.getElementById("from").value;
@@ -138,13 +179,18 @@ async function traducir() {
 
         let data = await res.json();
 
-        resultado.innerText = data.responseData.translatedText;
+        let traduccion = data.responseData.translatedText;
 
-    } catch (error) {
+        resultado.innerText = traduccion;
+
+        guardarHistorial(texto, traduccion);
+
+    } catch {
         resultado.innerText = "Error de conexión";
     }
 }
 
+// Intercambiar idiomas
 function intercambiar() {
     let from = document.getElementById("from");
     let to = document.getElementById("to");
@@ -153,6 +199,39 @@ function intercambiar() {
     from.value = to.value;
     to.value = temp;
 }
+
+// 📜 HISTORIAL
+function guardarHistorial(original, traducido) {
+    let historial = JSON.parse(localStorage.getItem("historial")) || [];
+
+    historial.unshift({ original, traducido });
+
+    if (historial.length > 10) historial.pop();
+
+    localStorage.setItem("historial", JSON.stringify(historial));
+
+    mostrarHistorial();
+}
+
+function mostrarHistorial() {
+    let contenedor = document.getElementById("historial");
+    let historial = JSON.parse(localStorage.getItem("historial")) || [];
+
+    contenedor.innerHTML = "<h3>Historial</h3>";
+
+    historial.forEach(item => {
+        contenedor.innerHTML += `
+            <div class="item">
+                <strong>${item.original}</strong><br>
+                ${item.traducido}
+            </div>
+        `;
+    });
+}
+
+// Inicializar
+cargarIdiomas();
+mostrarHistorial();
 </script>
 
 </body>
